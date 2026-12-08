@@ -31,6 +31,7 @@ import androidx.compose.material3.Icon
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
+import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
@@ -235,6 +236,35 @@ fun AuthScreen(
                         style = MaterialTheme.typography.titleMedium
                     )
                 }
+            }
+
+            Spacer(Modifier.height(8.dp))
+
+            TextButton(
+                onClick = {
+                    errorMessage = null
+                    isLoading = true
+                    AuthManager.onGuestSignInClicked(
+                        onAuthSuccess = {
+                            isLoading = false
+                            onAuthSuccess()
+                        },
+                        onAuthError = { msg ->
+                            isLoading = false
+                            errorMessage = msg
+                        },
+                        scope = scope
+                    )
+                },
+                enabled = !isLoading && !isCheckingSession,
+                modifier = Modifier
+                    .fillMaxWidth()
+                    .testTag("continue_as_guest_button")
+            ) {
+                Text(
+                    text = if (isLoading) "Starting guest session..." else "Continue as guest",
+                    style = MaterialTheme.typography.titleMedium
+                )
             }
         }
     }

@@ -272,13 +272,21 @@ fun SettingsSheet(
 
             EditorialCard {
                 Text(
-                    text = "SIGNED IN WITH GOOGLE (CLOUD SYNC ACTIVE)",
+                    text = if (user?.isAnonymous == true) {
+                        "USING AS GUEST (CLOUD SYNC ACTIVE)"
+                    } else {
+                        "SIGNED IN WITH GOOGLE (CLOUD SYNC ACTIVE)"
+                    },
                     style = MaterialTheme.typography.labelSmall,
                     color = MaterialTheme.colorScheme.primary
                 )
                 Spacer(Modifier.height(6.dp))
                 Text(
-                    text = user?.displayName ?: "ERIK-Panchang Member",
+                    text = if (user?.isAnonymous == true) {
+                        "Guest account"
+                    } else {
+                        user?.displayName ?: "ERIK-Panchang Member"
+                    },
                     style = MaterialTheme.typography.titleMedium
                 )
                 Text(

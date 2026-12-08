@@ -120,6 +120,24 @@ object AuthManager {
         }
     }
 
+    fun onGuestSignInClicked(
+        onAuthSuccess: () -> Unit,
+        onAuthError: (String) -> Unit,
+        scope: CoroutineScope
+    ) {
+        scope.launch {
+            try {
+                Firebase.auth.signInAnonymously().await()
+                onAuthSuccess()
+            } catch (e: Exception) {
+                onAuthError(
+                    e.localizedMessage
+                        ?: "Unable to start a guest session. Please try again."
+                )
+            }
+        }
+    }
+
     fun signOut(
         credentialManager: CredentialManager,
         scope: CoroutineScope,

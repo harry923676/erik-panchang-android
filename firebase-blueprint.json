@@ -1,0 +1,112 @@
+{
+  "entities": {
+    "UserPreferences": {
+      "title": "UserPreferences",
+      "description": "Synced user preferences for active city, calendar tradition, and theme mode.",
+      "type": "object",
+      "properties": {
+        "userId": { "type": "string", "description": "Authenticated Firebase UID" },
+        "cityName": { "type": "string", "description": "Active city name for Panchang calculations" },
+        "region": { "type": "string", "description": "State or country label" },
+        "latitude": { "type": "number", "description": "Latitude in decimal degrees" },
+        "longitude": { "type": "number", "description": "Longitude in decimal degrees" },
+        "timeZoneId": { "type": "string", "description": "IANA TimeZone identifier" },
+        "tradition": { "type": "string", "enum": ["PURNIMANTA", "AMANTA"] },
+        "themeMode": { "type": "string", "enum": ["SYSTEM", "LIGHT", "DARK"] },
+        "createdAt": { "type": "string", "format": "date-time", "description": "Server timestamp set via FieldValue.serverTimestamp()" },
+        "updatedAt": { "type": "string", "format": "date-time", "description": "Server timestamp set via FieldValue.serverTimestamp()" }
+      },
+      "required": ["userId", "cityName", "region", "latitude", "longitude", "timeZoneId", "tradition", "themeMode", "createdAt", "updatedAt"]
+    },
+    "PanchangAlarm": {
+      "title": "PanchangAlarm",
+      "description": "Scheduled alarm for an upcoming Nakshatra, Rashi, or Karana transition.",
+      "type": "object",
+      "properties": {
+        "userId": { "type": "string" },
+        "category": { "type": "string", "enum": ["NAKSHATRA", "RASHI", "KARANA"] },
+        "targetIndex": { "type": "integer" },
+        "targetName": { "type": "string" },
+        "leadMinutes": { "type": "integer", "enum": [0, 15, 30, 60] },
+        "triggerEpochMillis": { "type": "integer" },
+        "transitionEpochMillis": { "type": "integer" },
+        "enabled": { "type": "boolean" },
+        "repeatNext": { "type": "boolean" },
+        "cityName": { "type": "string" },
+        "note": { "type": "string" },
+        "createdAt": { "type": "string", "format": "date-time", "description": "Server timestamp set via FieldValue.serverTimestamp()" },
+        "updatedAt": { "type": "string", "format": "date-time", "description": "Server timestamp set via FieldValue.serverTimestamp()" }
+      },
+      "required": ["userId", "category", "targetIndex", "targetName", "leadMinutes", "triggerEpochMillis", "transitionEpochMillis", "enabled", "repeatNext", "cityName", "note", "createdAt", "updatedAt"]
+    },
+    "SavedLocation": {
+      "title": "SavedLocation",
+      "description": "User-saved city coordinate preset for Panchang calculation.",
+      "type": "object",
+      "properties": {
+        "userId": { "type": "string" },
+        "cityName": { "type": "string" },
+        "region": { "type": "string" },
+        "latitude": { "type": "number" },
+        "longitude": { "type": "number" },
+        "timeZoneId": { "type": "string" },
+        "createdAt": { "type": "string", "format": "date-time", "description": "Server timestamp set via FieldValue.serverTimestamp()" }
+      },
+      "required": ["userId", "cityName", "region", "latitude", "longitude", "timeZoneId", "createdAt"]
+    },
+    "SavedKundali": {
+      "title": "SavedKundali",
+      "description": "Saved Vedic birth chart profile for Kundali and Guna Milan.",
+      "type": "object",
+      "properties": {
+        "userId": { "type": "string" },
+        "personName": { "type": "string" },
+        "birthEpochMillis": { "type": "integer" },
+        "birthTimeZoneId": { "type": "string" },
+        "cityName": { "type": "string" },
+        "latitude": { "type": "number" },
+        "longitude": { "type": "number" },
+        "lagnaSign": { "type": "string" },
+        "moonSign": { "type": "string" },
+        "nakshatraName": { "type": "string" },
+        "createdAt": { "type": "string", "format": "date-time", "description": "Server timestamp set via FieldValue.serverTimestamp()" }
+      },
+      "required": ["userId", "personName", "birthEpochMillis", "birthTimeZoneId", "cityName", "latitude", "longitude", "lagnaSign", "moonSign", "nakshatraName", "createdAt"]
+    },
+    "DevotionalBookmark": {
+      "title": "DevotionalBookmark",
+      "description": "Favorited Aarti, Chalisa, or Mantra in the Devotional Library.",
+      "type": "object",
+      "properties": {
+        "userId": { "type": "string" },
+        "itemId": { "type": "string" },
+        "category": { "type": "string", "enum": ["AARTI", "CHALISA", "MANTRA"] },
+        "title": { "type": "string" },
+        "createdAt": { "type": "string", "format": "date-time", "description": "Server timestamp set via FieldValue.serverTimestamp()" }
+      },
+      "required": ["userId", "itemId", "category", "title", "createdAt"]
+    }
+  },
+  "firestore": {
+    "/users/{userId}": {
+      "schema": { "$ref": "#/entities/UserPreferences" },
+      "description": "Per-user Panchang preferences including active location, lunar tradition, and theme."
+    },
+    "/users/{userId}/alarms/{alarmId}": {
+      "schema": { "$ref": "#/entities/PanchangAlarm" },
+      "description": "Per-user Nakshatra, Rashi, and Karana transition alarms."
+    },
+    "/users/{userId}/locations/{locationId}": {
+      "schema": { "$ref": "#/entities/SavedLocation" },
+      "description": "Per-user saved cities for instant switching."
+    },
+    "/users/{userId}/kundalis/{kundaliId}": {
+      "schema": { "$ref": "#/entities/SavedKundali" },
+      "description": "Per-user saved Vedic Kundali profiles."
+    },
+    "/users/{userId}/bookmarks/{bookmarkId}": {
+      "schema": { "$ref": "#/entities/DevotionalBookmark" },
+      "description": "Per-user devotional Aarti, Chalisa, and Mantra bookmarks."
+    }
+  }
+}

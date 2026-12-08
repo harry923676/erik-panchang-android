@@ -1,0 +1,169 @@
+rules_version = '2';
+service cloud.firestore {
+  match /databases/{database}/documents {
+
+    // Global default-deny safety net
+    match /{document=**} {
+      allow read, write: if false;
+    }
+
+    function isSignedIn() {
+      return request.auth != null;
+    }
+
+    function isOwner(userId) {
+      return isSignedIn() && request.auth.uid == userId;
+    }
+
+    function isValidId(id) {
+      return id is string && id.size() >= 1 && id.size() <= 128 && id.matches('^[a-zA-Z0-9_\\-]+$');
+    }
+
+    function incoming() {
+      return request.resource.data;
+    }
+
+    function existing() {
+      return resource.data;
+    }
+
+    function isValidLatLon(lat, lon) {
+      return lat is number && lat >= -90 && lat <= 90 &&
+             lon is number && lon >= -180 && lon <= 180;
+    }
+
+    function isValidUserPreferences(data, userId) {
+      return data.userId is string && data.userId == userId &&
+             data.cityName is string && data.cityName.size() >= 1 && data.cityName.size() <= 80 &&
+             data.region is string && data.region.size() <= 80 &&
+             isValidLatLon(data.latitude, data.longitude) &&
+             data.timeZoneId is string && data.timeZoneId.size() >= 1 && data.timeZoneId.size() <= 64 &&
+             data.tradition in ['PURNIMANTA', 'AMANTA'] &&
+             data.themeMode in ['SYSTEM', 'LIGHT', 'DARK'] &&
+             data.createdAt is timestamp && data.createdAt <= request.time &&
+             data.updatedAt is timestamp && data.updatedAt <= request.time;
+    }
+
+    function isValidPanchangAlarm(data, userId) {
+      return data.userId is string && data.userId == userId &&
+             data.category in ['NAKSHATRA', 'RASHI', 'KARANA'] &&
+             data.targetIndex is int && data.targetIndex >= 0 && data.targetIndex <= 26 &&
+             data.targetName is string && data.targetName.size() >= 1 && data.targetName.size() <= 60 &&
+             data.leadMinutes is int && data.leadMinutes in [0, 15, 30, 60] &&
+             data.triggerEpochMillis is int && data.triggerEpochMillis > 0 &&
+             data.transitionEpochMillis is int && data.transitionEpochMillis > 0 &&
+             data.enabled is bool &&
+             data.repeatNext is bool &&
+             data.cityName is string && data.cityName.size() >= 1 && data.cityName.size() <= 80 &&
+             data.note is string && data.note.size() <= 160 &&
+             data.createdAt is timestamp && data.createdAt <= request.time &&
+             data.updatedAt is timestamp && data.updatedAt <= request.time;
+    }
+
+    function isValidSavedLocation(data, userId) {
+      return data.userId is string && data.userId == userId &&
+             data.cityName is string && data.cityName.size() >= 1 && data.cityName.size() <= 80 &&
+             data.region is string && data.region.size() <= 80 &&
+             isValidLatLon(data.latitude, data.longitude) &&
+             data.timeZoneId is string && data.timeZoneId.size() >= 1 && data.timeZoneId.size() <= 64 &&
+             data.createdAt is timestamp && data.createdAt <= request.time;
+    }
+
+    function isValidSavedKundali(data, userId) {
+      return data.userId is string && data.userId == userId &&
+             data.personName is string && data.personName.size() >= 1 && data.personName.size() <= 80 &&
+             data.birthEpochMillis is int &&
+             data.birthTimeZoneId is string && data.birthTimeZoneId.size() >= 1 && data.birthTimeZoneId.size() <= 64 &&
+             data.cityName is string && data.cityName.size() >= 1 && data.cityName.size() <= 80 &&
+             isValidLatLon(data.latitude, data.longitude) &&
+             data.lagnaSign is string && data.lagnaSign.size() >= 1 && data.lagnaSign.size() <= 40 &&
+             data.moonSign is string && data.moonSign.size() >= 1 && data.moonSign.size() <= 40 &&
+             data.nakshatraName is string && data.nakshatraName.size() >= 1 && data.nakshatraName.size() <= 40 &&
+             data.createdAt is timestamp && data.createdAt <= request.time;
+    }
+
+    function isValidDevotionalBookmark(data, userId) {
+      return data.userId is string && data.userId == userId &&
+             data.itemId is string && data.itemId.size() >= 1 && data.itemId.size() <= 80 &&
+             data.category in ['AARTI', 'CHALISA', 'MANTRA'] &&
+             data.title is string && data.title.size() >= 1 && data.title.size() <= 100 &&
+             data.createdAt is timestamp && data.createdAt <= request.time;
+    }
+
+    match /users/{userId} {
+      allow get: if isOwner(userId) && isValidId(userId);
+      allow delete: if isOwner(userId) && isValidId(userId);
+
+      allow create: if isOwner(userId) &&
+                       isValidId(userId) &&
+                       incoming().keys().hasAll(['userId', 'cityName', 'region', 'latitude', 'longitude', 'timeZoneId', 'tradition', 'themeMode', 'createdAt', 'updatedAt']) &&
+                       incoming().keys().hasOnly(['userId', 'cityName', 'region', 'latitude', 'longitude', 'timeZoneId', 'tradition', 'themeMode', 'createdAt', 'updatedAt']) &&
+                       isValidUserPreferences(incoming(), userId);
+
+      allow update: if isOwner(userId) &&
+                       isValidId(userId) &&
+                       isValidUserPreferences(incoming(), userId) &&
+                       incoming().userId == existing().userId &&
+                       incoming().createdAt == existing().createdAt &&
+                       incoming().diff(existing()).affectedKeys().hasOnly(['cityName', 'region', 'latitude', 'longitude', 'timeZoneId', 'tradition', 'themeMode', 'updatedAt']);
+
+      match /alarms/{alarmId} {
+        allow get: if isOwner(userId) && isValidId(alarmId);
+        allow list: if isOwner(userId);
+        allow delete: if isOwner(userId) && isValidId(alarmId);
+
+        allow create: if isOwner(userId) &&
+                         isValidId(alarmId) &&
+                         incoming().keys().hasAll(['userId', 'category', 'targetIndex', 'targetName', 'leadMinutes', 'triggerEpochMillis', 'transitionEpochMillis', 'enabled', 'repeatNext', 'cityName', 'note', 'createdAt', 'updatedAt']) &&
+                         incoming().keys().hasOnly(['userId', 'category', 'targetIndex', 'targetName', 'leadMinutes', 'triggerEpochMillis', 'transitionEpochMillis', 'enabled', 'repeatNext', 'cityName', 'note', 'createdAt', 'updatedAt']) &&
+                         isValidPanchangAlarm(incoming(), userId);
+
+        allow update: if isOwner(userId) &&
+                         isValidId(alarmId) &&
+                         isValidPanchangAlarm(incoming(), userId) &&
+                         incoming().userId == existing().userId &&
+                         incoming().createdAt == existing().createdAt &&
+                         (
+                           incoming().diff(existing()).affectedKeys().hasOnly(['enabled', 'updatedAt']) ||
+                           incoming().diff(existing()).affectedKeys().hasOnly(['enabled', 'leadMinutes', 'triggerEpochMillis', 'transitionEpochMillis', 'repeatNext', 'cityName', 'note', 'updatedAt'])
+                         );
+      }
+
+      match /locations/{locationId} {
+        allow get: if isOwner(userId) && isValidId(locationId);
+        allow list: if isOwner(userId);
+        allow delete: if isOwner(userId) && isValidId(locationId);
+
+        allow create: if isOwner(userId) &&
+                         isValidId(locationId) &&
+                         incoming().keys().hasAll(['userId', 'cityName', 'region', 'latitude', 'longitude', 'timeZoneId', 'createdAt']) &&
+                         incoming().keys().hasOnly(['userId', 'cityName', 'region', 'latitude', 'longitude', 'timeZoneId', 'createdAt']) &&
+                         isValidSavedLocation(incoming(), userId);
+      }
+
+      match /kundalis/{kundaliId} {
+        allow get: if isOwner(userId) && isValidId(kundaliId);
+        allow list: if isOwner(userId);
+        allow delete: if isOwner(userId) && isValidId(kundaliId);
+
+        allow create: if isOwner(userId) &&
+                         isValidId(kundaliId) &&
+                         incoming().keys().hasAll(['userId', 'personName', 'birthEpochMillis', 'birthTimeZoneId', 'cityName', 'latitude', 'longitude', 'lagnaSign', 'moonSign', 'nakshatraName', 'createdAt']) &&
+                         incoming().keys().hasOnly(['userId', 'personName', 'birthEpochMillis', 'birthTimeZoneId', 'cityName', 'latitude', 'longitude', 'lagnaSign', 'moonSign', 'nakshatraName', 'createdAt']) &&
+                         isValidSavedKundali(incoming(), userId);
+      }
+
+      match /bookmarks/{bookmarkId} {
+        allow get: if isOwner(userId) && isValidId(bookmarkId);
+        allow list: if isOwner(userId);
+        allow delete: if isOwner(userId) && isValidId(bookmarkId);
+
+        allow create: if isOwner(userId) &&
+                         isValidId(bookmarkId) &&
+                         incoming().keys().hasAll(['userId', 'itemId', 'category', 'title', 'createdAt']) &&
+                         incoming().keys().hasOnly(['userId', 'itemId', 'category', 'title', 'createdAt']) &&
+                         isValidDevotionalBookmark(incoming(), userId);
+      }
+    }
+  }
+}

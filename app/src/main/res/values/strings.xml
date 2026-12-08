@@ -1,0 +1,15 @@
+<resources>
+    <string name="app_name">ERIK-Panchang</string>
+    <string name="tagline">Vedic Almanac, Muhurat &amp; Celestial Alarms</string>
+    <string name="nav_today">Today</string>
+    <string name="nav_calendar">Calendar</string>
+    <string name="nav_muhurat">Muhurat</string>
+    <string name="nav_alarms">Alarms</string>
+    <string name="nav_explore">Explore</string>
+    <string name="sign_in_google">Sign in with Google</string>
+    <string name="sign_out">Sign out</string>
+    <string name="tradition_purnimanta">North Indian (Purnimanta)</string>
+    <string name="tradition_amanta">South Indian (Amanta)</string>
+    <string name="alarm_channel_name">Panchang Transition Alarms</string>
+    <string name="alarm_channel_desc">Alerts for upcoming Nakshatra, Rashi, and Karana transitions</string>
+</resources>
